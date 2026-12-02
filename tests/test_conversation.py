@@ -126,6 +126,7 @@ async def test_home_assistant_never_sends_its_tools_or_prompt(
     await _say(hass, "hello")
     (sent,) = _chat_requests(container)
     assert set(sent) <= {"session_id", "text", "language", "source"}  # only the contract's fields
+    assert "mode" not in sent  # the normal agent says nothing about a mode: older containers work
 
 
 @pytest.mark.parametrize("language", ["en", "pt-BR", "zh-Hans", "de"])
@@ -207,3 +208,113 @@ async def test_a_container_sent_back_to_setup_says_so_instead_of_something_went_
     result = await _say(hass, "hello")
     assert expected in _spoken(result)
     assert result.continue_conversation is False
+
+
+async def test_an_automation_gets_the_reply_back_from_conversation_process(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    """What an automation does: call `conversation.process` and keep the answer in a variable."""
+    container.post(CHAT, json={"session_id": "x", "text": "true"})
+
+    response = await hass.services.async_call(
+        "conversation",
+        "process",
+        {"text": "Should we close the window? Answer only true or false.", "agent_id": AGENT},
+        blocking=True,
+        return_response=True,
+    )
+
+    assert response is not None
+    assert response["response"]["speech"]["plain"]["speech"] == "true"
+    assert response["response"]["response_type"] == "action_done"
+    (sent,) = _chat_requests(container)
+    assert sent["text"] == "Should we close the window? Answer only true or false."
+
+
+READ_ONLY_AGENT = "conversation.hai_your_home_ai_agent_read_only"
+
+
+async def _say_read_only(
+    hass: HomeAssistant, text: str, conversation_id: str | None = None
+) -> conversation.ConversationResult:
+    return await conversation.async_converse(
+        hass, text, conversation_id, Context(), language="en", agent_id=READ_ONLY_AGENT
+    )
+
+
+async def test_there_are_two_agents_the_normal_one_and_a_read_only_one(
+    hass: HomeAssistant, container: AiohttpClientMocker, entry: MockConfigEntry
+) -> None:
+    normal = conversation.async_get_agent(hass, AGENT)
+    read_only = conversation.async_get_agent(hass, READ_ONLY_AGENT)
+    assert normal is not None and read_only is not None and normal is not read_only
+    # the entry-keyed registration (how older voice assistants refer to it) is the normal agent's
+    assert conversation.async_get_agent(hass, entry.entry_id) is normal
+    assert read_only.supported_languages == "*"
+    # one device, two entities, and the normal one is still the entry-keyed agent
+    from homeassistant.helpers import entity_registry as er
+
+    registry = er.async_get(hass)
+    a, b = registry.async_get(AGENT), registry.async_get(READ_ONLY_AGENT)
+    assert a is not None and b is not None and a.device_id == b.device_id
+    assert a.unique_id != b.unique_id
+
+
+async def test_the_read_only_agent_tells_the_container_so_and_the_normal_one_does_not(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    container.post(CHAT, json={"session_id": "x", "text": "true"})
+    result = await _say_read_only(hass, "Should we close it? Answer only true or false.")
+    assert _spoken(result) == "true"
+    await _say(hass, "turn on the kitchen light")
+    read_only_body, normal_body = _chat_requests(container)
+    assert read_only_body["mode"] == "read_only" and "mode" not in normal_body
+    jsonschema.validate(read_only_body, _schema("chat_request.schema.json"))
+
+
+async def test_an_automation_can_call_the_read_only_agent_and_get_its_answer(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    container.post(CHAT, json={"session_id": "x", "text": "false"})
+    response = await hass.services.async_call(
+        "conversation", "process",
+        {"text": "automation.window_alert fired. Close the window? true or false",
+         "agent_id": READ_ONLY_AGENT},
+        blocking=True, return_response=True,
+    )
+    assert response is not None
+    assert response["response"]["speech"]["plain"]["speech"] == "false"
+    assert _chat_requests(container)[0]["mode"] == "read_only"
+
+
+async def test_an_older_container_that_does_not_know_the_mode_is_told_plainly(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    container.post(CHAT, status=422, json={"detail": "extra fields not permitted"})
+    result = await _say_read_only(hass, "hello")
+    assert "too old" in _spoken(result) and "?" not in _spoken(result)
+
+
+async def test_a_refused_body_is_not_blamed_on_the_mode_for_the_normal_agent(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    container.post(CHAT, status=422, json={"detail": "something else"})
+    assert "Something went wrong" in _spoken(await _say(hass, "hello"))
+
+
+async def test_a_conversation_started_with_the_other_agent_is_told_plainly(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    container.post(CHAT, status=409, json={"detail": "started in the other mode"})
+    result = await _say_read_only(hass, "hello")
+    assert "other HAI agent" in _spoken(result) and result.continue_conversation is False
+
+
+async def test_removing_the_integration_removes_both_agents(
+    hass: HomeAssistant, container: AiohttpClientMocker, entry: MockConfigEntry
+) -> None:
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    for agent in (AGENT, READ_ONLY_AGENT):
+        state = hass.states.get(agent)
+        assert state is not None and state.state == "unavailable"

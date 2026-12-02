@@ -17,6 +17,10 @@ reply back.
   door?"), your "yes" goes to the same conversation and releases it.
 - **Plain spoken errors.** If the container is off, still being set up, or no longer accepts the password,
   Assist says so in a sentence instead of failing silently.
+- **A second, read-only agent for automations.** Besides the conversation agent, the integration adds
+  **HAI - Your home AI Agent Read only**: an automation calls it with `conversation.process` and keeps the answer
+  (`response_variable`) to branch on. It answers and looks things up and changes nothing; the container refuses every
+  action for it. It needs a container with the read-only mode (an older one says so; the normal agent keeps working).
 
 <!-- ha-marketplace:exclude-start -->
 ## Install
@@ -56,13 +60,15 @@ saved password was not accepted and asks for the new one under Settings → Devi
 | "older HAI container" | Update the container. |
 | "does not look like an HAI container" | Something else answers at that address. |
 | Assist: "can't reach HAI" | The container is off; the integration keeps trying. |
+| "too old for the read-only agent" | Update the container; the normal agent works with the old one. |
+| "started with the other HAI agent" | A `conversation_id` was reused between the two agents; start a new conversation. |
 
 Requires Home Assistant **2026.10.1** or newer.
 
 ## Status
 
 Tried by hand in Home Assistant 2026.10.1: setup, commands in Assist, and a held action released by "yes" (typed).
-**Not tried yet:** a voice satellite.
+**Not tried yet:** a voice satellite, and the read-only agent from a real automation (it is tested on Home Assistant's own code with a mocked container).
 
 ## Develop
 

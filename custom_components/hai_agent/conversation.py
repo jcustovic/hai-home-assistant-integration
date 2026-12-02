@@ -25,7 +25,9 @@ from .api import (
     ContainerInSetup,
     HaiError,
     InvalidAuth,
+    ModeConflict,
     RateLimited,
+    ReadOnlyUnsupported,
 )
 from .const import DOMAIN
 
@@ -41,6 +43,12 @@ MESSAGE_UNEXPECTED = "Something went wrong while talking to HAI."
 MESSAGE_IN_SETUP = (
     "HAI is not set up yet. Finish its setup on its own page, then try again."
 )
+MESSAGE_READ_ONLY_UNSUPPORTED = (
+    "This HAI container is too old for the read-only agent. Update the container."
+)
+MESSAGE_MODE_CONFLICT = (
+    "That conversation was started with the other HAI agent. Start a new conversation."
+)
 
 
 def message_rate_limited(retry_after: int | None) -> str:
@@ -53,18 +61,25 @@ async def async_setup_entry(
     entry: HaiAgentConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities([HaiAgentConversationEntity(entry)])
+    async_add_entities(
+        [HaiAgentConversationEntity(entry), HaiAgentConversationEntity(entry, read_only=True)]
+    )
 
 
 class HaiAgentConversationEntity(
     conversation.ConversationEntity, conversation.AbstractConversationAgent
 ):
-    _attr_has_entity_name = True
-    _attr_name = None
+    """The agent. With `read_only` it is the second one: the container's read-only agent, which
+    looks things up and answers but changes nothing (for an automation that asks "should we?").
+    Both belong to the same device and the same container; they differ in the `mode` sent."""
 
-    def __init__(self, entry: HaiAgentConfigEntry) -> None:
+    _attr_has_entity_name = True
+
+    def __init__(self, entry: HaiAgentConfigEntry, read_only: bool = False) -> None:
         self.entry = entry
-        self._attr_unique_id = entry.entry_id
+        self._read_only = read_only
+        self._attr_name = "Read only" if read_only else None
+        self._attr_unique_id = f"{entry.entry_id}_read_only" if read_only else entry.entry_id
         self._attr_device_info = dr.DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
@@ -74,10 +89,14 @@ class HaiAgentConversationEntity(
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        conversation.async_set_agent(self.hass, self.entry, self)
+        if not self._read_only:
+            # The entry-keyed registration is for the normal agent only: a second one under the
+            # same key would replace it. The read-only agent is found by its entity id.
+            conversation.async_set_agent(self.hass, self.entry, self)
 
     async def async_will_remove_from_hass(self) -> None:
-        conversation.async_unset_agent(self.hass, self.entry)
+        if not self._read_only:
+            conversation.async_unset_agent(self.hass, self.entry)
         await super().async_will_remove_from_hass()
 
     @property
@@ -99,7 +118,7 @@ class HaiAgentConversationEntity(
         """The reply to speak: the container's answer, or a plain explanation of what failed."""
         try:
             reply = await self.entry.runtime_data.async_chat(
-                conversation_id, user_input.text, user_input.language
+                conversation_id, user_input.text, user_input.language, read_only=self._read_only
             )
         except InvalidAuth:
             self.entry.async_start_reauth(self.hass)
@@ -110,6 +129,10 @@ class HaiAgentConversationEntity(
             return message_rate_limited(err.retry_after)
         except ContainerInSetup:
             return MESSAGE_IN_SETUP
+        except ReadOnlyUnsupported:
+            return MESSAGE_READ_ONLY_UNSUPPORTED
+        except ModeConflict:
+            return MESSAGE_MODE_CONFLICT
         except BadResponse:
             _LOGGER.warning("HAI answered in an unexpected way", exc_info=True)
             return MESSAGE_UNEXPECTED

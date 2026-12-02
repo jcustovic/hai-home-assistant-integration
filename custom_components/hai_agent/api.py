@@ -58,8 +58,20 @@ class ContainerInSetup(BadResponse):
     """It is an HAI, but its first-run setup (or a re-enrollment) is not finished yet."""
 
 
+class ReadOnlyUnsupported(BadResponse):
+    """The container refused the read-only mode: it is from before that mode existed."""
+
+
+class ModeConflict(BadResponse):
+    """The conversation was started with the other agent (read-only or not): HTTP 409."""
+
+
 class _NotFound(BadResponse):
     """HTTP 404 (kept apart so the caller can look closer; never leaves this module)."""
+
+
+class _Rejected(BadResponse):
+    """HTTP 422: the container does not accept the body (never leaves this module)."""
 
 
 @dataclass(frozen=True)
@@ -117,8 +129,15 @@ class HaiAgentClient:
         raise BadResponse("not found")
 
     async def async_chat(
-        self, session_id: str, text: str, language: str | None = None
+        self,
+        session_id: str,
+        text: str,
+        language: str | None = None,
+        read_only: bool = False,
     ) -> ChatReply:
+        """`read_only` talks to the container's read-only agent: it looks and answers and changes
+        nothing. Only then is `mode` sent, so a container from before that mode still works for
+        the normal agent."""
         body: dict[str, Any] = {
             "session_id": session_id_for(session_id),
             "text": text[:MAX_TEXT_CHARS],
@@ -126,10 +145,16 @@ class HaiAgentClient:
         }
         if (tag := clean_language(language)) is not None:
             body["language"] = tag
+        if read_only:
+            body["mode"] = "read_only"
         try:
             data = await self._request(
                 "POST", "/api/chat", timeout=CHAT_TIMEOUT_SECONDS, json=body
             )
+        except _Rejected:
+            if read_only:  # the body is valid except for `mode`: an older container
+                raise ReadOnlyUnsupported("the container lacks the read-only mode") from None
+            raise BadResponse("the container did not accept the message") from None
         except _NotFound:
             # Every container with /api/auth/check (which setup required) also has /api/chat, so a
             # 404 here means it was sent back to setup (re-enrolled) or is something else now.
@@ -163,6 +188,10 @@ class HaiAgentClient:
                         raise RateLimited(_retry_after(response.headers.get("Retry-After")))
                     if response.status == 404:
                         raise _NotFound("not found")
+                    if response.status == 409:
+                        raise ModeConflict("the conversation was started with the other agent")
+                    if response.status == 422:
+                        raise _Rejected("the body was not accepted")
                     if response.status != 200:
                         raise BadResponse(f"unexpected status {response.status}")
                     data = await response.json(content_type=None)

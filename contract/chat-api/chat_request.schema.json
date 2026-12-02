@@ -23,6 +23,10 @@
     "stream": {
       "type": "boolean", "default": false,
       "description": "optional: answer as server-sent events while the reply is written (see chat_stream_event.schema.json) instead of one JSON body at the end"
+    },
+    "mode": {
+      "type": "string", "enum": ["normal", "read_only"], "default": "normal",
+      "description": "optional: read_only is the read-only agent. It looks things up and answers, and changes nothing (no actions, no saved facts); it may read the latest run of an automation the message names. A conversation keeps the mode it started in: a message in the other mode for the same session_id is a 409"
     }
   },
   "additionalProperties": false
