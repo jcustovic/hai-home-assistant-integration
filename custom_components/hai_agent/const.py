@@ -12,6 +12,6 @@ MAX_TEXT_CHARS = 4000
 MAX_SESSION_ID_CHARS = 100
 
 # Checking the address and password must be quick; a chat command may need several model calls
-# (the container's own limit is six), so it gets a generous total time.
+# (the container's own limit is ten by default), so it gets a generous total time.
 CHECK_TIMEOUT_SECONDS = 10
 CHAT_TIMEOUT_SECONDS = 90

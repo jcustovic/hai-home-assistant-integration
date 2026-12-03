@@ -13,6 +13,8 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import BadResponse, CannotConnect, HaiAgentClient, InvalidAuth, RateLimited
+from .callers import CallerTracker
+from .const import DOMAIN
 
 PLATFORMS = (Platform.CONVERSATION,)
 
@@ -32,9 +34,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaiAgentConfigEntry) -> 
         raise ConfigEntryNotReady(str(err)) from err
 
     entry.runtime_data = client
+    # Which automation or script a message comes from (the container's History shows it).
+    tracker = CallerTracker()
+    for stop in tracker.start(hass):
+        entry.async_on_unload(stop)
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = tracker
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HaiAgentConfigEntry) -> bool:
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    return unloaded

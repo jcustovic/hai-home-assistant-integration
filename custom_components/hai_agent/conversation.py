@@ -114,11 +114,22 @@ class HaiAgentConversationEntity(
         )
         return conversation.async_get_result_from_chat_log(user_input, chat_log)
 
+    def _caller(self, user_input: conversation.ConversationInput) -> dict[str, str] | None:
+        """What started this message (an automation, a script, a person), for the container's
+        History; None when Home Assistant does not say."""
+        tracker = self.hass.data.get(DOMAIN, {}).get(self.entry.entry_id)
+        caller = tracker.who(user_input.context) if tracker is not None else None
+        return caller.as_body() if caller is not None else None
+
     async def _ask(self, conversation_id: str, user_input: conversation.ConversationInput) -> str:
         """The reply to speak: the container's answer, or a plain explanation of what failed."""
         try:
             reply = await self.entry.runtime_data.async_chat(
-                conversation_id, user_input.text, user_input.language, read_only=self._read_only
+                conversation_id,
+                user_input.text,
+                user_input.language,
+                read_only=self._read_only,
+                caller=self._caller(user_input),
             )
         except InvalidAuth:
             self.entry.async_start_reauth(self.hass)

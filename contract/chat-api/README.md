@@ -12,7 +12,7 @@ Changes are additive (new optional fields): an old client must keep working.
 | | |
 |---|---|
 | Auth | the chat password: `Authorization: Bearer <password>` (or `X-Chat-Token`). Repeated wrong values lock the caller out for a while |
-| Body | [`chat_request.schema.json`](chat_request.schema.json): `session_id`, `text`, optional `language`, optional `source` (`web` default, `ha`), optional `stream` (default `false`), optional `mode` (`normal` default, `read_only`) |
+| Body | [`chat_request.schema.json`](chat_request.schema.json): `session_id`, `text`, optional `language`, optional `source` (`web` default, `ha`), optional `stream` (default `false`), optional `mode` (`normal` default, `read_only`), optional `caller` (what started the message: `kind` `assist`, `automation`, `script` or `other`, with the automation's or script's `entity_id` and `name`; for History only) |
 | `200` | without `stream`: [`chat_response.schema.json`](chat_response.schema.json): `text` is always what to show or speak. A provider failure is still a 200 (`error_kind` and `error_detail` say what happened), and so is a Home Assistant that cannot be reached (`error_kind: ha_unreachable`; `text` says where to fix the ha-mcp address) |
 | `401` | missing or wrong password |
 | `409` | the conversation (`session_id`) was started in the other `mode`: a conversation is read-only or not for its whole life; use a new `session_id` |

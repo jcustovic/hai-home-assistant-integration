@@ -125,7 +125,7 @@ async def test_home_assistant_never_sends_its_tools_or_prompt(
     container.post(CHAT, json={"session_id": "x", "text": "ok"})
     await _say(hass, "hello")
     (sent,) = _chat_requests(container)
-    assert set(sent) <= {"session_id", "text", "language", "source"}  # only the contract's fields
+    assert set(sent) <= {"session_id", "text", "language", "source", "caller"}  # contract fields
     assert "mode" not in sent  # the normal agent says nothing about a mode: older containers work
 
 
@@ -318,3 +318,116 @@ async def test_removing_the_integration_removes_both_agents(
     for agent in (AGENT, READ_ONLY_AGENT):
         state = hass.states.get(agent)
         assert state is not None and state.state == "unavailable"
+
+
+async def test_a_message_from_an_automation_says_which_one(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    container.post(CHAT, json={"session_id": "x", "text": "true"})
+    # what Home Assistant does when an automation starts: it fires this with the run's context,
+    # and the actions (here a conversation call) then run with that same context
+    context = Context()
+    hass.bus.async_fire(
+        "automation_triggered",
+        {"name": "Close the window when it rains", "entity_id": "automation.close_window"},
+        context=context,
+    )
+    await hass.async_block_till_done()
+
+    await conversation.async_converse(
+        hass, "close it?", None, context, language="en", agent_id=AGENT + "_read_only"
+    )
+
+    (sent,) = _chat_requests(container)
+    assert sent["caller"] == {
+        "kind": "automation",
+        "entity_id": "automation.close_window",
+        "name": "Close the window when it rains",
+    }
+    jsonschema.validate(sent, _schema("chat_request.schema.json"))
+
+
+async def test_a_script_is_named_unless_an_automation_started_it(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    container.post(CHAT, json={"session_id": "x", "text": "ok"})
+    alone, from_automation = Context(), Context()
+    hass.bus.async_fire(
+        "script_started", {"name": "Night", "entity_id": "script.night"}, context=alone
+    )
+    hass.bus.async_fire(  # an automation, then the script it calls: the same context
+        "automation_triggered", {"name": "Bedtime", "entity_id": "automation.bedtime"},
+        context=from_automation,
+    )
+    hass.bus.async_fire(
+        "script_started", {"name": "Night", "entity_id": "script.night"}, context=from_automation
+    )
+    await hass.async_block_till_done()
+
+    await _say_with(hass, "one", alone)
+    await _say_with(hass, "two", from_automation)
+
+    first, second = _chat_requests(container)
+    assert first["caller"]["kind"] == "script" and first["caller"]["name"] == "Night"
+    assert second["caller"]["kind"] == "automation" and second["caller"]["name"] == "Bedtime"
+
+
+async def test_a_person_in_assist_is_not_an_automation(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    container.post(CHAT, json={"session_id": "x", "text": "ok"})
+    await _say_with(hass, "hello", Context(user_id="a-person"))
+    await _say_with(hass, "hello again", Context(parent_id="something-we-did-not-see"))
+    await _say_with(hass, "and again", Context())
+
+    person, unknown, nothing = _chat_requests(container)
+    assert person["caller"] == {"kind": "assist"}
+    assert unknown["caller"] == {"kind": "other"}
+    assert "caller" not in nothing  # nothing known: the container shows only "Home Assistant"
+    for sent in (person, unknown, nothing):
+        jsonschema.validate(sent, _schema("chat_request.schema.json"))
+
+
+async def test_the_caller_is_never_part_of_what_the_model_reads(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    container.post(CHAT, json={"session_id": "x", "text": "ok"})
+    context = Context()
+    hass.bus.async_fire(
+        "automation_triggered", {"name": "Secret name", "entity_id": "automation.s"},
+        context=context,
+    )
+    await hass.async_block_till_done()
+    await _say_with(hass, "hello", context)
+    (sent,) = _chat_requests(container)
+    assert sent["text"] == "hello"  # the name travels beside the text, not inside it
+
+
+async def test_old_runs_are_forgotten_so_the_list_stays_small(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    from custom_components.hai_agent.callers import REMEMBER
+
+    first = Context()
+    hass.bus.async_fire(
+        "automation_triggered", {"name": "Old", "entity_id": "automation.old"}, context=first
+    )
+    for i in range(REMEMBER):
+        hass.bus.async_fire(
+            "automation_triggered",
+            {"name": f"n{i}", "entity_id": f"automation.n{i}"},
+            context=Context(),
+        )
+    await hass.async_block_till_done()
+    container.post(CHAT, json={"session_id": "x", "text": "ok"})
+    await _say_with(hass, "hello", first)
+    (sent,) = _chat_requests(container)
+    assert "caller" not in sent
+
+
+async def _say_with(
+    hass: HomeAssistant, text: str, context: Context
+) -> conversation.ConversationResult:
+    return await conversation.async_converse(
+        hass, text, None, context, language="en", agent_id=AGENT
+    )

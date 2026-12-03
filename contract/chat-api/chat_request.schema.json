@@ -27,6 +27,17 @@
     "mode": {
       "type": "string", "enum": ["normal", "read_only"], "default": "normal",
       "description": "optional: read_only is the read-only agent. It looks things up and answers, and changes nothing (no actions, no saved facts); it may read the latest run of an automation the message names. A conversation keeps the mode it started in: a message in the other mode for the same session_id is a 409"
+    },
+    "caller": {
+      "type": "object",
+      "description": "optional: what started the message, so the History tab can say so (an automation's name, for example). Shown there only; never sent to the model. Without it History shows only the source",
+      "required": ["kind"],
+      "properties": {
+        "kind": {"type": "string", "enum": ["assist", "automation", "script", "other"]},
+        "entity_id": {"type": "string", "maxLength": 255, "description": "the automation's or script's entity id"},
+        "name": {"type": "string", "maxLength": 200, "description": "the automation's or script's name"}
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

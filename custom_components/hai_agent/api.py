@@ -134,8 +134,12 @@ class HaiAgentClient:
         text: str,
         language: str | None = None,
         read_only: bool = False,
+        caller: dict[str, str] | None = None,
     ) -> ChatReply:
-        """`read_only` talks to the container's read-only agent: it looks and answers and changes
+        """`caller` says what started the message (an automation's name, for example): the
+        container shows it in History and nothing else.
+
+        `read_only` talks to the container's read-only agent: it looks and answers and changes
         nothing. Only then is `mode` sent, so a container from before that mode still works for
         the normal agent."""
         body: dict[str, Any] = {
@@ -147,6 +151,8 @@ class HaiAgentClient:
             body["language"] = tag
         if read_only:
             body["mode"] = "read_only"
+        if caller:
+            body["caller"] = caller
         try:
             data = await self._request(
                 "POST", "/api/chat", timeout=CHAT_TIMEOUT_SECONDS, json=body
