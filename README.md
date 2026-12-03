@@ -21,6 +21,15 @@ reply back.
   **HAI - Your home AI Agent Read only**: an automation calls it with `conversation.process` and keeps the answer
   (`response_variable`) to branch on. It answers and looks things up and changes nothing; the container refuses every
   action for it. It needs a container with the read-only mode (an older one says so; the normal agent keeps working).
+- **The container knows which automation asked.** The integration tells the container which automation or script a
+  message came from (or that a person in Assist sent it), from Home Assistant's own run context, so its History shows
+  the automation's name, and its limits on how often an automation may ask apply. The name is never sent to the AI.
+  An automation that asked too often gets an answer that says so and when it may ask again.
+
+## Use HAI in your automations
+
+An automation can ask HAI a question ("should we close the window?") and act on the answer. See
+**[Using HAI in automations](docs/automations.md)** for an example and the limits.
 
 <!-- ha-marketplace:exclude-start -->
 ## Install
@@ -68,7 +77,8 @@ Requires Home Assistant **2026.10.1** or newer.
 ## Status
 
 Tried by hand in Home Assistant 2026.10.1: setup, commands in Assist, and a held action released by "yes" (typed).
-**Not tried yet:** a voice satellite, and the read-only agent from a real automation (it is tested on Home Assistant's own code with a mocked container).
+The read-only agent from a real automation, and the automation's name in the container's History, tried by hand on 3 December 2026.
+**Not tried yet:** a voice satellite.
 
 ## Develop
 
@@ -80,7 +90,9 @@ The tests run Home Assistant itself against a mocked container (no model call, n
 
 ```
 hacs.json                         name and minimum Home Assistant version
+docs/automations.md               using HAI in automations
 custom_components/hai_agent/      the integration: api.py (the container client), config_flow.py, conversation.py,
+                                  callers.py (which automation or script a message came from),
                                   brand/ (icon and logo, shown by Home Assistant 2026.3+)
 contract/chat-api/                a copy of the chat API the container publishes; this client is tested against it
 tests/                            config flow, set-up, conversation, contract and brand-image tests

@@ -431,3 +431,19 @@ async def _say_with(
     return await conversation.async_converse(
         hass, text, None, context, language="en", agent_id=AGENT
     )
+
+
+async def test_an_automation_over_its_limit_hears_why(
+    hass: HomeAssistant, container: AiohttpClientMocker
+) -> None:
+    # the container refuses an automation that asked too often with a normal reply (roadmap P6)
+    reply = {
+        "session_id": "x",
+        "text": 'The automation "Rain" has asked HAI 12 times in the last hour, the most allowed '
+        "(12). It can ask again in 10 min.",
+        "error_kind": "automation_limit",
+        "error_detail": "per_automation_per_hour: 12 of 12; again in 600 s",
+    }
+    jsonschema.validate(reply, _schema("chat_response.schema.json"))
+    container.post(CHAT, json=reply)
+    assert _spoken(await _say(hass, "close it?")) == reply["text"]
