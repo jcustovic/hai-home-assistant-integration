@@ -15,6 +15,7 @@ reply back.
   asks you to confirm first, and what it knows about your home are all decided in the container.
 - **Confirmations work through Assist.** When the container holds a sensitive action ("Unlock the front
   door?"), your "yes" goes to the same conversation and releases it.
+- **Text only.** Assist shows and speaks the container's `text`. A camera picture the container takes ("show me the front door") is not shown in Assist (the integration ignores the reply's `images`); ask for it in the container's chat page, the PWA or Telegram.
 - **Plain spoken errors.** If the container is off, still being set up, or no longer accepts the password,
   Assist says so in a sentence instead of failing silently.
 - **A second, read-only agent for automations.** Besides the conversation agent, the integration adds

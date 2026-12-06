@@ -88,3 +88,4 @@ Notes for callers:
   `hai-agent reset-password` on the machine); the old one stops working at once. A caller then gets `401` and
   should ask the user for the new one.
 - `language` only helps when the agent is unsure; it never overrides the language the user wrote in.
+- **Without `language`** the container tells German, English and Croatian apart from the words of the message, for the sentences it writes itself (the question about a held action, "Done: …"); it stays English when unsure, and other languages get English sentences for now. The model answers in the language the user wrote in either way.
