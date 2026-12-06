@@ -48,7 +48,23 @@
         "error_kind": {"type": ["string", "null"]},
         "error_detail": {"type": ["string", "null"]},
         "remembered": {"type": ["boolean", "null"]},
-        "interim": {"type": "array", "items": {"type": "string"}}
+        "interim": {"type": "array", "items": {"type": "string"}},
+        "images": {
+          "type": "array",
+          "description": "as in chat_response.schema.json",
+          "items": {
+            "type": "object",
+            "required": ["entity_id", "caption", "taken_at", "mime", "data"],
+            "properties": {
+              "entity_id": {"type": "string", "description": "the camera.* or image.* entity"},
+              "caption": {"type": "string", "description": "the entity's friendly name"},
+              "taken_at": {"type": "string", "description": "when the picture was taken, an ISO 8601 time in UTC"},
+              "mime": {"type": "string", "enum": ["image/jpeg", "image/png", "image/webp"]},
+              "data": {"type": "string", "description": "the picture, base64 (standard alphabet); at most about 300 KiB before encoding, 1280 pixels on the long side"}
+            },
+            "additionalProperties": false
+          }
+        }
       },
       "additionalProperties": false
     }

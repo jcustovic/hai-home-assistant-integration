@@ -23,6 +23,22 @@
     "interim": {
       "type": "array", "items": {"type": "string"},
       "description": "what the agent wrote along the way, before it used tools (for example 'I will check it'), in order. Not part of text, which is the answer alone: a caller that speaks the reply should ignore it. Absent from older containers"
+    },
+    "images": {
+      "type": "array",
+      "description": "pictures that go with the answer: a camera snapshot the agent took because the user asked (for example 'show me the front door'). In memory for this reply only: never kept in the history, so a later read of the conversation has none. A caller that cannot show pictures ignores it (the answer says in words what was shown). Absent from older containers",
+      "items": {
+        "type": "object",
+        "required": ["entity_id", "caption", "taken_at", "mime", "data"],
+        "properties": {
+          "entity_id": {"type": "string", "description": "the camera.* or image.* entity"},
+          "caption": {"type": "string", "description": "the entity's friendly name"},
+          "taken_at": {"type": "string", "description": "when the picture was taken, an ISO 8601 time in UTC"},
+          "mime": {"type": "string", "enum": ["image/jpeg", "image/png", "image/webp"]},
+          "data": {"type": "string", "description": "the picture, base64 (standard alphabet); at most about 300 KiB before encoding, 1280 pixels on the long side"}
+        },
+        "additionalProperties": false
+      }
     }
   },
   "additionalProperties": false

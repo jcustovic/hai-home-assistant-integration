@@ -14,6 +14,7 @@ Changes are additive (new optional fields): an old client must keep working.
 | Auth | the chat password: `Authorization: Bearer <password>` (or `X-Chat-Token`). Repeated wrong values lock the caller out for a while |
 | Body | [`chat_request.schema.json`](chat_request.schema.json): `session_id`, `text`, optional `language`, optional `source` (`web` default, `ha`), optional `stream` (default `false`), optional `mode` (`normal` default, `read_only`), optional `caller` (what started the message: `kind` `assist`, `automation`, `script` or `other`, with the automation's or script's `entity_id` and `name`; for History only) |
 | `200` | without `stream`: [`chat_response.schema.json`](chat_response.schema.json): `text` is always what to show or speak. A provider failure is still a 200 (`error_kind` and `error_detail` say what happened), and so is a Home Assistant that cannot be reached (`error_kind: ha_unreachable`; `text` says where to fix the ha-mcp address), and an automation or script that asked more often than the operator allows (`error_kind: automation_limit`; `text` says which limit and when it may ask again; nothing reached the model) |
+| | an answer can carry `images` (additive, optional): a camera snapshot the agent took because the user asked ("show me the front door"), each with `entity_id`, `caption`, `taken_at`, `mime` and `data` (base64). The bytes are in this reply only; they are never written to the conversation history. A client that cannot show pictures ignores the field |
 | `401` | missing or wrong password |
 | `409` | the conversation (`session_id`) was started in the other `mode`: a conversation is read-only or not for its whole life; use a new `session_id` |
 | `422` | the body does not match the request schema (for example an invalid `language`) |
@@ -31,8 +32,8 @@ reply while it is written. Each event is one line `data: <JSON>` and a blank lin
   It is not part of the answer and carries no private text; ignore it if you have no use for it.
 - `{"type": "reset"}`: what was shown so far was not the answer (the model wrote a sentence and then went on to
   look something up or act); clear it.
-- `{"type": "done", "session_id", "text", "error_kind", "error_detail"}`: exactly once, last: the same reply as the
-  JSON body, including provider failures. **`text` is the answer and replaces what was streamed**, so a caller
+- `{"type": "done", "session_id", "text", "error_kind", "error_detail", "images"}`: exactly once, last: the same reply as the
+  JSON body, including provider failures and any `images`. **`text` is the answer and replaces what was streamed**, so a caller
   can ignore `step`, `delta` and `reset` altogether and use only `done`.
 
 Auth, rate limits and a bad body are refused before the stream starts, with the usual status codes and no
