@@ -39,6 +39,17 @@
         },
         "additionalProperties": false
       }
+    },
+    "action": {
+      "type": ["object", "null"],
+      "description": "an optional UI action the chat page may show as a button; other channels (voice, Telegram) ignore it. Today the only kind is open_builder, which opens the Builder (PRO) tab, pre-fills its request with text and runs it — used to set up timer-finish notifications. Never kept in the history and never sent to the model. Absent from older containers",
+      "required": ["kind"],
+      "properties": {
+        "kind": {"type": "string", "enum": ["open_builder"]},
+        "text": {"type": "string", "description": "for open_builder: the request to pre-fill and run in the Builder"},
+        "label": {"type": "string", "description": "the button caption"}
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

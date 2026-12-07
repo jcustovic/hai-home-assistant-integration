@@ -64,6 +64,17 @@
             },
             "additionalProperties": false
           }
+        },
+        "action": {
+          "type": ["object", "null"],
+          "description": "as in chat_response.schema.json: an optional UI button (today kind open_builder)",
+          "required": ["kind"],
+          "properties": {
+            "kind": {"type": "string", "enum": ["open_builder"]},
+            "text": {"type": "string"},
+            "label": {"type": "string"}
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
