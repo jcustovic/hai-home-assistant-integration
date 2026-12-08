@@ -50,6 +50,10 @@
         "label": {"type": "string", "description": "the button caption"}
       },
       "additionalProperties": false
+    },
+    "needs_confirmation": {
+      "type": "boolean",
+      "description": "true when this reply is a held sensitive action awaiting the user's yes or no, so the page can show Yes/No buttons instead of asking the user to type 'yes'. Confirm by sending 'yes' to /api/chat; cancel with /api/chat/cancel (or any non-affirmative reply). Absent from older containers (then the reply text itself asks the user to reply 'yes')"
     }
   },
   "additionalProperties": false

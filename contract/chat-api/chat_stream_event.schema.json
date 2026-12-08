@@ -75,6 +75,10 @@
             "label": {"type": "string"}
           },
           "additionalProperties": false
+        },
+        "needs_confirmation": {
+          "type": "boolean",
+          "description": "as in chat_response.schema.json: true when the reply is a held action awaiting yes/no (the page may show Yes/No buttons)"
         }
       },
       "additionalProperties": false
