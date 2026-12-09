@@ -2,95 +2,141 @@
 
 # HAI - Your home AI Agent: Home Assistant integration
 
-Talk to **HAI**, your home AI agent, through Home Assistant: typed in Assist, or by voice on a voice satellite.
+Talk to **HAI**, your home AI agent, in **Assist**, typed or on a voice satellite, use it in your **automations**,
+and see **how HAI is doing** as sensors. HAI itself runs as the add-on
+[`jcustovic/hai-home-assistant-addon`](https://github.com/jcustovic/hai-home-assistant-addon) (or the same container
+in Docker); this integration connects Home Assistant to it.
 
-This integration connects Home Assistant to HAI (the Home Assistant add-on
-[`jcustovic/hai-home-assistant-addon`](https://github.com/jcustovic/hai-home-assistant-addon), or
-the same container in Docker) and makes it a **conversation agent** in Assist. Everything you say goes to the
-container, which answers and acts on your home itself. The integration only carries your words there and the
-reply back.
+What it adds:
 
-- **Home Assistant sends no tools and no prompt.** The integration sends your text (and the Assist language,
-  as a hint) to the container's chat API and reads out its reply. What the assistant may do, which actions it
-  asks you to confirm first, and what it knows about your home are all decided in the container.
-- **Confirmations work through Assist.** When the container holds a sensitive action ("Unlock the front
-  door?"), your "yes" goes to the same conversation and releases it.
-- **Text only.** Assist shows and speaks the container's `text`. A camera picture the container takes ("show me the front door") is not shown in Assist (the integration ignores the reply's `images`); ask for it in the container's chat page, the PWA or Telegram.
-- **Plain spoken errors.** If the container is off, still being set up, or no longer accepts the password,
-  Assist says so in a sentence instead of failing silently.
-- **A second, read-only agent for automations.** Besides the conversation agent, the integration adds
-  **HAI - Your home AI Agent Read only**: an automation calls it with `conversation.process` and keeps the answer
-  (`response_variable`) to branch on. It answers and looks things up and changes nothing; the container refuses every
-  action for it. It needs a container with the read-only mode (an older one says so; the normal agent keeps working).
-- **The container knows which automation asked.** The integration tells the container which automation or script a
-  message came from (or that a person in Assist sent it), from Home Assistant's own run context, so its History shows
-  the automation's name, and its limits on how often an automation may ask apply. The name is never sent to the AI.
-  An automation that asked too often gets an answer that says so and when it may ask again.
+- **A conversation agent**, *HAI - Your home AI Agent*, to choose in a voice assistant.
+- **A read-only agent**, *HAI - Your home AI Agent Read only*, for automations: it looks and answers, and can never
+  change anything.
+- **Sensors** on the **HAI** device (connection, budget, model, today's commands) and, with Builder (PRO), on a
+  **HAI Builder (PRO)** device.
 
-## HAI's status as sensors
-
-The integration also shows how HAI is doing, read only, on the **HAI** device: *Connected to HAI Control*,
-*Home Assistant reachable*, *Support access open*, *Budget used* (%), *Spent this period* and *Remaining budget*
-(in HAI credits), *Chat model*, *Commands today*, *Failed commands today* and *Last command*; the device shows the
-container's version. When your provider has enabled **Builder (PRO)**, a second device **HAI Builder (PRO)** adds
-*Builder ready*, *Job running*, *Builder budget used*, *Builder spent this period*, *Proposals waiting for approval*
-and *Jobs in the last 24 hours*; it disappears when the Builder is switched off. Updated every minute (the budget
-every few minutes). An older container shows none of them; update it. Use them on a dashboard or in an automation,
-for example a notification when *Budget used* passes 80 %.
-
-## Use HAI in your automations
-
-An automation can ask HAI a question ("should we close the window?") and act on the answer. See
-**[Using HAI in automations](docs/automations.md)** for an example and the limits.
+The integration only carries your words to HAI and its answer back. **Home Assistant sends no tools and no prompt**:
+what HAI may do, what it asks you to confirm first and what it knows about your home are all decided by HAI.
 
 <!-- ha-marketplace:exclude-start -->
 ## Install
 
 [![Open this repository in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jcustovic&repository=hai-home-assistant-integration&category=integration) [![Set up HAI](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hai_agent)
 
-1. Install it: the first button opens this repository in your Home Assistant's Marketplace (HACS before Home
-   Assistant 2026.11) and offers to add it. Or copy `custom_components/hai_agent/` into your configuration's
-   `custom_components/`. Restart Home Assistant.
-2. Add it: the second button, or **Settings → Devices & services → Add integration → HAI - Your home AI Agent**.
+1. The first button opens this repository in your Home Assistant's Marketplace (HACS before Home Assistant 2026.11)
+   and offers to add it. Or copy `custom_components/hai_agent/` into your configuration's `custom_components/`.
+2. Restart Home Assistant.
 <!-- ha-marketplace:exclude-end -->
 
 ## Set up
 
-**With the HAI add-on** (Home Assistant OS): nothing to type. When the add-on is set up and running,
-**Settings → Devices & services** shows **Discovered: HAI - Your home AI Agent**. Press **Add** and confirm; the add-on supplies its
-address and chat password, and after a password reset the integration takes the new one by itself.
+**With the HAI add-on:** nothing to type. **Settings → Devices & services** shows **Discovered: HAI - Your home AI
+Agent**: press **Add**. The add-on supplies its address and chat password, and the new one after a password reset.
 
-**Otherwise** (a Docker container, or adding it by hand) you need the container's address and its **chat password**
-(shown once when the container was set up):
+**With HAI in Docker:** **Settings → Devices & services → Add integration → HAI - Your home AI Agent**, then enter
+its address (for example `http://192.168.1.20:8099`) and the **chat password** it showed once at setup. Both are
+checked before anything is saved.
 
-1. Enter the container's address, for example `http://192.168.1.20:8099`, or `http://<your Home Assistant>:8099`
-   when it runs as the add-on, and the chat password. Both are checked before anything is saved.
-2. **Settings → Voice assistants:** choose **HAI - Your home AI Agent** as the conversation agent of a voice assistant. Leave
-   Home Assistant's own "Control Home Assistant" off: the container does the controlling.
-3. Consider turning off **Prefer handling commands locally** in that voice assistant: with it on, Home Assistant
-   answers simple commands itself, without the container and without its confirmations.
-
-**Lost or changed the password?** With the add-on there is nothing to do here. Otherwise reset it in the container (inside Home Assistant: the add-on's page → Account →
-*Reset chat password*; in Docker: `docker exec <container> hai-agent reset-password`). Home Assistant then says the
-saved password was not accepted and asks for the new one under Settings → Devices & services.
-
-| What you see | What it means |
-|---|---|
-| "Nothing answered at that address" | The container is off, or the address or port is wrong. |
-| "has not finished its setup yet" | The container is still on its first-run page: finish it there, then enter the password it shows. |
-| "older HAI container" | Update the container. |
-| "does not look like an HAI container" | Something else answers at that address. |
-| Assist: "can't reach HAI" | The container is off; the integration keeps trying. |
-| "too old for the read-only agent" | Update the container; the normal agent works with the old one. |
-| "started with the other HAI agent" | A `conversation_id` was reused between the two agents; start a new conversation. |
+Then, in **Settings → Voice assistants**, choose **HAI - Your home AI Agent** as the conversation agent, leave
+*Control Home Assistant* **off** (HAI does the controlling), and turn **off** *Prefer handling commands locally*, so
+every command goes through HAI and its confirmations.
 
 Requires Home Assistant **2026.10.1** or newer.
 
+## Talk to it in Assist
+
+Say or type anything you would ask HAI on its own page, in your language:
+
+- *"Turn off all the lights downstairs"* · *"Set the bedroom to 21 degrees"*
+- *"Which windows are open?"* · *"Why did the hall light come on?"*
+- *"How much electricity did we use this month?"* · *"Will it rain tomorrow?"*
+- *"Add milk to the shopping list"* · *"Remind me at 10pm to lock up"* · *"Is anything broken?"*
+
+**Sensitive actions ask first.** For *"Unlock the front door"* HAI asks for your confirmation; answer *"yes"* (or
+*"da"*, *"ja"*, *"oui"*… in your language) in the same conversation, anything else cancels.
+
+**Camera pictures** can't be shown in Assist: ask *"show me the garden camera"* and HAI says which camera it took and
+that the picture is on the HAI page, under **History**.
+
+The full list of what HAI can do, with examples, is on the add-on's **Documentation** tab.
+
+## Sensors
+
+Updated every minute (the budget every few minutes), read only. Budgets are in **credits**, HAI's own unit.
+
+| On the **HAI** device | Entity id (usually) |
+|---|---|
+| Connected to HAI Control | `binary_sensor.hai_your_home_ai_agent_connected_to_hai_control` |
+| Home Assistant reachable | `binary_sensor.hai_your_home_ai_agent_home_assistant_reachable` |
+| Support access open | `binary_sensor.hai_your_home_ai_agent_support_access_open` |
+| Budget used (%) | `sensor.hai_your_home_ai_agent_budget_used` |
+| Spent this period · Remaining budget | `sensor.hai_your_home_ai_agent_spent_this_period` · `…_remaining_budget` |
+| Chat model (attribute: who set it) | `sensor.hai_your_home_ai_agent_chat_model` |
+| Commands today · Failed commands today | `sensor.hai_your_home_ai_agent_commands_today` · `…_failed_commands_today` |
+| Last command | `sensor.hai_your_home_ai_agent_last_command` |
+
+The device also shows HAI's version.
+
+**HAI Builder (PRO)**, only while your provider has enabled the Builder: *Builder ready*, *Job running*, *Builder budget
+used*, *Builder spent this period*, *Proposals waiting for approval* and *Jobs in the last 24 hours* (with the limits
+as attributes). The device is removed when the Builder is switched off, and comes back when it is on.
+
+Check the exact entity ids on the device page. An older HAI has none of these sensors: update it, then restart Home
+Assistant.
+
+**Example: a warning before the budget runs out**
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.hai_your_home_ai_agent_budget_used
+    above: 80
+actions:
+  - action: notify.notify
+    data:
+      message: "HAI has used {{ states('sensor.hai_your_home_ai_agent_budget_used') }}% of this month's budget."
+```
+
+**Example: tell me when the Builder has a draft for me**
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.hai_builder_pro_proposals_waiting_for_approval
+    above: 0
+actions:
+  - action: notify.notify
+    data:
+      message: "HAI's Builder has a draft waiting for your approval."
+```
+
+## Use HAI in your automations
+
+The read-only agent answers questions a plain condition can't: *"Should we close the window?"*, *"Is now a good time
+to run the dishwasher?"*. Your automation asks, keeps the answer and acts on it; HAI's History shows which automation
+asked, and your provider limits how often one may ask. See **[Using HAI in automations](docs/automations.md)** for an
+example and the limits.
+
+## If something is wrong
+
+| You see | What to do |
+|---|---|
+| "Nothing answered at that address" | HAI is off, or the address or port is wrong. |
+| "has not finished its setup yet" | HAI is still on its first-run page: finish it there, then enter the password it shows. |
+| "older HAI container" | Update HAI. |
+| "does not look like an HAI container" | Something else answers at that address. |
+| Assist: "can't reach HAI" | HAI is off; the integration keeps trying by itself. |
+| Home Assistant asks for the password again | It was reset. With the add-on this fixes itself; otherwise enter the new one under Settings → Devices & services. Lost it? HAI's page → **Account → Reset chat password**, or `docker exec <container> hai-agent reset-password`. |
+| "too old for the read-only agent" | Update HAI; the normal agent works with the old one. |
+| "started with the other HAI agent" | A `conversation_id` was reused between the two agents; start a new conversation. |
+| The sensors are missing or unavailable | Update HAI and this integration, restart Home Assistant. *Unavailable* means HAI is not answering right now. |
+
 ## Status
 
-Tried by hand in Home Assistant 2026.10.1: setup, commands in Assist, and a held action released by "yes" (typed).
-The read-only agent from a real automation, and the automation's name in the container's History, tried by hand on 3 December 2026.
-**Not tried yet:** a voice satellite.
+Tried by hand in Home Assistant 2026.10.1: setup, commands in Assist, a held action released by "yes" (typed), the
+read-only agent from a real automation, and the automation's name in HAI's History (3 December 2026).
+**Not tried yet:** a voice satellite, and the sensors in a real Home Assistant (tested against Home Assistant
+2026.10.1 in the test harness).
 
 ## Develop
 
@@ -105,9 +151,10 @@ hacs.json                         name and minimum Home Assistant version
 docs/automations.md               using HAI in automations
 custom_components/hai_agent/      the integration: api.py (the container client), config_flow.py, conversation.py,
                                   callers.py (which automation or script a message came from),
+                                  status.py, sensor.py, binary_sensor.py (the status sensors, from GET /api/status),
                                   brand/ (icon and logo, shown by Home Assistant 2026.3+)
 contract/chat-api/                a copy of the chat API the container publishes; this client is tested against it
-tests/                            config flow, set-up, conversation, contract and brand-image tests
+tests/                            config flow, set-up, conversation, status, contract and brand-image tests
 ```
 
 `contract/chat-api/` is not edited here: it is copied from `hai-agent`, which owns the API, whenever that changes.
