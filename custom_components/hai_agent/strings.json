@@ -41,5 +41,72 @@
       "invalid_discovery_info": "The add-on sent incomplete connection details. Update the add-on, or add it by its address."
     },
     "flow_title": "{name}"
+  },
+  "entity": {
+    "sensor": {
+      "budget_used": {
+        "name": "Budget used"
+      },
+      "budget_spent": {
+        "name": "Spent this period",
+        "state_attributes": {
+          "cap": {
+            "name": "Budget"
+          },
+          "source": {
+            "name": "Source"
+          }
+        }
+      },
+      "budget_remaining": {
+        "name": "Remaining budget"
+      },
+      "chat_model": {
+        "name": "Chat model",
+        "state_attributes": {
+          "set_by": {
+            "name": "Set by"
+          }
+        }
+      },
+      "commands_today": {
+        "name": "Commands today"
+      },
+      "failed_commands_today": {
+        "name": "Failed commands today"
+      },
+      "last_command": {
+        "name": "Last command"
+      },
+      "builder_budget_used": {
+        "name": "Builder budget used"
+      },
+      "builder_budget_spent": {
+        "name": "Builder spent this period"
+      },
+      "builder_proposals_waiting": {
+        "name": "Proposals waiting for approval"
+      },
+      "builder_jobs_last_day": {
+        "name": "Jobs in the last 24 hours"
+      }
+    },
+    "binary_sensor": {
+      "control_connected": {
+        "name": "Connected to HAI Control"
+      },
+      "home_assistant_reachable": {
+        "name": "Home Assistant reachable"
+      },
+      "support_access_open": {
+        "name": "Support access open"
+      },
+      "builder_ready": {
+        "name": "Builder ready"
+      },
+      "builder_job_running": {
+        "name": "Job running"
+      }
+    }
   }
 }

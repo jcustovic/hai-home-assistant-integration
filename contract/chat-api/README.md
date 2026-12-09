@@ -20,6 +20,17 @@ Changes are additive (new optional fields): an old client must keep working.
 | `422` | the body does not match the request schema (for example an invalid `language`) |
 | `429` | too many failed passwords, or too many chat requests; honour `Retry-After` |
 
+## `GET /api/status`
+
+| | |
+|---|---|
+| Auth | the chat password, as for `/api/chat` |
+| `200` | [`status_response.schema.json`](status_response.schema.json): the version and build; the connection to HAI Control (`control.connected`, `state`, `since`, `last_error`); whether Home Assistant is reachable through ha-mcp (`home_assistant.reachable`, `null` until tried); the chat's `budget` in **credits** (`used`, `remaining`, `cap`, `used_percent`, and `source`: `hai_control`, `estimate` when HAI Control could not be asked, `own_model` when the customer uses their own model); the chat `model` and who set it; `commands` today (the container's local day), failed today and the last one; `support` (allowed, open); and `builder`, which is `{"enabled": false}` unless the Builder is enabled, then also ready, the model, its own `budget`, `proposals_waiting`, jobs running, in the last hour and day, and the limits |
+| `401` | missing or wrong password |
+| `404` | a container from before this endpoint: show nothing |
+
+Meant to be polled about once a minute: it reads only the container's own state, and HAI Control's budget figures at most every five minutes (a failed ask is retried after a minute). It never carries message text, requests, answers or anything typed. Credits are a plain number with no currency.
+
 ### Streaming the reply (`"stream": true`)
 
 With `"stream": true` the same endpoint answers `200` with `Content-Type: text/event-stream` and sends the

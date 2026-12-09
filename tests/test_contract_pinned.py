@@ -17,6 +17,7 @@ def test_the_pinned_files_are_there_and_are_valid_schemas() -> None:
         "chat_request.schema.json",
         "chat_response.schema.json",
         "chat_stream_event.schema.json",
+        "status_response.schema.json",
     ]
     for name in names[1:]:
         jsonschema.Draft202012Validator.check_schema(json.loads((CONTRACT / name).read_text()))

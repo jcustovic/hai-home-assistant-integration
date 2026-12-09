@@ -27,6 +27,17 @@ reply back.
   the automation's name, and its limits on how often an automation may ask apply. The name is never sent to the AI.
   An automation that asked too often gets an answer that says so and when it may ask again.
 
+## HAI's status as sensors
+
+The integration also shows how HAI is doing, read only, on the **HAI** device: *Connected to HAI Control*,
+*Home Assistant reachable*, *Support access open*, *Budget used* (%), *Spent this period* and *Remaining budget*
+(in HAI credits), *Chat model*, *Commands today*, *Failed commands today* and *Last command*; the device shows the
+container's version. When your provider has enabled **Builder (PRO)**, a second device **HAI Builder (PRO)** adds
+*Builder ready*, *Job running*, *Builder budget used*, *Builder spent this period*, *Proposals waiting for approval*
+and *Jobs in the last 24 hours*; it disappears when the Builder is switched off. Updated every minute (the budget
+every few minutes). An older container shows none of them; update it. Use them on a dashboard or in an automation,
+for example a notification when *Budget used* passes 80 %.
+
 ## Use HAI in your automations
 
 An automation can ask HAI a question ("should we close the window?") and act on the answer. See

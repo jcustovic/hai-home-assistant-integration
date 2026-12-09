@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ha-ai-agent/contract/chat-api/status_response.schema.json",
+  "title": "GET /api/status — 200 response body",
+  "description": "What the container says about itself, for a caller that shows it (the Home Assistant integration's sensors). Read only and cheap: it reads only the container's own state, and the budget figures it got from HAI Control within the last few minutes. It never carries message text, requests, answers, names of people or anything typed. Budget amounts are in credits, a plain number (no currency). Additive: a caller ignores fields it does not know.",
+  "type": "object",
+  "required": ["version", "control", "home_assistant", "budget", "model", "commands", "support", "builder"],
+  "properties": {
+    "version": {"type": "string", "description": "the container's version, e.g. 0.1.0"},
+    "build": {"type": "string", "description": "the build (a short git commit, or dev)"},
+    "control": {
+      "type": "object",
+      "description": "the outbound connection to HAI Control (the relay)",
+      "required": ["connected", "state"],
+      "properties": {
+        "connected": {"type": "boolean"},
+        "state": {"type": "string", "description": "off, connecting, connected or waiting (to retry)"},
+        "since": {"type": ["string", "null"], "description": "when the state last changed, ISO 8601"},
+        "last_error": {"type": "string", "description": "a short reason, empty when none"}
+      }
+    },
+    "home_assistant": {
+      "type": "object",
+      "description": "whether ha-mcp, through which the container reaches Home Assistant, is answering",
+      "required": ["reachable"],
+      "properties": {
+        "reachable": {"type": ["boolean", "null"], "description": "null until the container has tried"},
+        "since": {"type": ["string", "null"]},
+        "reason": {"type": "string", "description": "a short reason when not reachable (never the address)"}
+      }
+    },
+    "budget": {"$ref": "#/$defs/budget"},
+    "model": {
+      "type": "object",
+      "description": "the model the chat uses now",
+      "required": ["id", "set_by"],
+      "properties": {
+        "id": {"type": ["string", "null"]},
+        "set_by": {"type": ["string", "null"], "enum": ["hai_control", "this_container", "own_model", null]}
+      }
+    },
+    "commands": {
+      "type": "object",
+      "description": "the chat's commands (not the Builder's), counted from the container's own log; today is the container's local day",
+      "required": ["today", "failed_today", "last_at"],
+      "properties": {
+        "today": {"type": "integer", "minimum": 0},
+        "failed_today": {"type": "integer", "minimum": 0},
+        "last_at": {"type": ["string", "null"], "description": "when the last one was, ISO 8601"}
+      }
+    },
+    "support": {
+      "type": "object",
+      "required": ["allowed", "open"],
+      "properties": {
+        "allowed": {"type": "boolean", "description": "the customer's switch"},
+        "open": {"type": "boolean", "description": "an operator has support access now"}
+      }
+    },
+    "builder": {
+      "type": "object",
+      "description": "Builder (PRO); only enabled carries more",
+      "required": ["enabled"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "ready": {"type": "boolean"},
+        "waiting": {"type": "string", "description": "why it is not ready, empty when ready"},
+        "model": {"type": ["string", "null"]},
+        "budget": {"$ref": "#/$defs/budget"},
+        "proposals_waiting": {"type": "integer", "minimum": 0, "description": "drafts waiting for the customer's approval (not expired)"},
+        "running": {"type": "integer", "minimum": 0, "description": "jobs running now"},
+        "jobs_last_hour": {"type": "integer", "minimum": 0},
+        "jobs_last_day": {"type": "integer", "minimum": 0, "description": "jobs started in the last 24 hours, as the daily limit counts them"},
+        "limits": {
+          "type": "object",
+          "properties": {
+            "jobs_per_hour": {"type": "integer"},
+            "jobs_per_day": {"type": "integer"}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "budget": {
+      "type": "object",
+      "description": "spend in the current budget period, in credits",
+      "required": ["source", "used", "remaining", "cap", "used_percent"],
+      "properties": {
+        "source": {"type": "string", "enum": ["hai_control", "estimate", "own_model"], "description": "hai_control: HAI Control's figures; estimate: HAI Control could not be asked, the container's own estimate of this month; own_model: the customer's own model, no budget"},
+        "used": {"type": "number", "minimum": 0},
+        "remaining": {"type": ["number", "null"], "minimum": 0},
+        "cap": {"type": ["number", "null"], "minimum": 0},
+        "used_percent": {"type": ["number", "null"], "minimum": 0, "description": "used / cap * 100 (may pass 100), null without a cap"}
+      }
+    }
+  }
+}

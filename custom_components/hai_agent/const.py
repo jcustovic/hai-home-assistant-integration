@@ -15,3 +15,9 @@ MAX_SESSION_ID_CHARS = 100
 # (the container's own limit is ten by default), so it gets a generous total time.
 CHECK_TIMEOUT_SECONDS = 10
 CHAT_TIMEOUT_SECONDS = 90
+
+# How often the sensors ask the container how it is (GET /api/status: cheap, no model call; the
+# container asks HAI Control for the budget at most every five minutes, whatever we do).
+STATUS_INTERVAL_SECONDS = 60
+# The unit of every budget figure: HAI's credits, a plain number with no currency.
+CREDITS = "credits"

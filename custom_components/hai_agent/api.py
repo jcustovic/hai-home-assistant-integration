@@ -66,6 +66,10 @@ class ModeConflict(BadResponse):
     """The conversation was started with the other agent (read-only or not): HTTP 409."""
 
 
+class StatusUnsupported(BadResponse):
+    """The container has no GET /api/status yet (an older one): no sensors, nothing else changes."""
+
+
 class _NotFound(BadResponse):
     """HTTP 404 (kept apart so the caller can look closer; never leaves this module)."""
 
@@ -127,6 +131,14 @@ class HaiAgentClient:
         if status == "ok" and old_container_possible:
             raise ContainerTooOld("the container has no /api/auth/check")
         raise BadResponse("not found")
+
+    async def async_status(self) -> dict[str, Any]:
+        """What the container says about itself (contract/chat-api/status_response.schema.json),
+        for the sensors. Cheap and free: no model call."""
+        try:
+            return await self._request("GET", "/api/status", timeout=CHECK_TIMEOUT_SECONDS)
+        except _NotFound:
+            raise StatusUnsupported("the container has no /api/status") from None
 
     async def async_chat(
         self,
