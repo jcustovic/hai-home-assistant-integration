@@ -131,13 +131,6 @@ example and the limits.
 | "started with the other HAI agent" | A `conversation_id` was reused between the two agents; start a new conversation. |
 | The sensors are missing or unavailable | Update HAI and this integration, restart Home Assistant. *Unavailable* means HAI is not answering right now. |
 
-## Status
-
-Tried by hand in Home Assistant 2026.10.1: setup, commands in Assist, a held action released by "yes" (typed), the
-read-only agent from a real automation, and the automation's name in HAI's History (3 December 2026).
-**Not tried yet:** a voice satellite, and the sensors in a real Home Assistant (tested against Home Assistant
-2026.10.1 in the test harness).
-
 ## Develop
 
 ```bash
