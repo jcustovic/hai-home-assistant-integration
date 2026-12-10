@@ -37,7 +37,9 @@ Agent**: press **Add**. The add-on supplies its address and chat password, and t
 its address (for example `http://192.168.1.20:8099`) and the **chat password** it showed once at setup. Both are
 checked before anything is saved.
 
-Then, in **Settings → Voice assistants**, choose **HAI - Your home AI Agent** as the conversation agent, leave
+Then make HAI the conversation agent of a voice assistant: in HAI's own page, **Account → Integrations → Assist →
+Use HAI** does it in one click (*Switch back* undoes it); or, in **Settings → Voice assistants**, choose **HAI - Your
+home AI Agent** as the conversation agent. Leave
 *Control Home Assistant* **off** (HAI does the controlling), and turn **off** *Prefer handling commands locally*, so
 every command goes through HAI and its confirmations.
 
@@ -47,10 +49,10 @@ Requires Home Assistant **2026.10.1** or newer.
 
 Say or type anything you would ask HAI on its own page, in your language:
 
-- *"Turn off all the lights downstairs"* · *"Set the bedroom to 21 degrees"*
+- *"Turn off the lights in the living room"* · *"Set the bedroom to 21 degrees"* · *"How many lights are on?"*
 - *"Which windows are open?"* · *"Why did the hall light come on?"*
 - *"How much electricity did we use this month?"* · *"Will it rain tomorrow?"*
-- *"Add milk to the shopping list"* · *"Remind me at 10pm to lock up"* · *"Is anything broken?"*
+- *"Add milk to the shopping list"* · *"Remind me at 10pm to lock up"* · *"Is anything broken?"* · *"Any errors in Home Assistant?"*
 
 **Sensitive actions ask first.** For *"Unlock the front door"* HAI asks for your confirmation; answer *"yes"* (or
 *"da"*, *"ja"*, *"oui"*… in your language) in the same conversation, anything else cancels.
